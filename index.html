@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dial-In Espresso | Guerrero TBK 01 & Fellow Opus</title>
+
+  <!-- Meta Tag PWA / Add to Home Screen iPhone -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dial-In" />
+  <meta name="theme-color" content="#2C1A12" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232C1A12'/><text x='50%25' y='55%25' font-size='52' text-anchor='middle' dominant-baseline='middle'>☕</text></svg>" />
+
+  <!-- Tailwind CSS & Google Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            espresso: {
+              950: '#1D110C',
+              900: '#2C1A12',
+              800: '#3E251A',
+              700: '#5A3828',
+              600: '#7B4E38',
+            },
+            cream: {
+              50: '#FCF9F5',
+              100: '#F7F1E8',
+              200: '#ECE1D1',
+              300: '#DCC9B0',
+            },
+            ambercraft: {
+              500: '#C87D32',
+              600: '#A96320',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #F7F1E8;
+      color: #2C1A12;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .safe-bottom {
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+    .safe-top {
+      padding-top: max(1rem, env(safe-area-inset-top));
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Mencegah auto-zoom di Safari iPhone */
+    }
+    /* Custom scrollbar tipis */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #DCC9B0;
+      border-radius: 999px;
+    }
+    .tab-active {
+      background-color: #2C1A12;
+      color: #FCF9F5;
+      box-shadow: 0 4px 12px rgba(44, 26, 18, 0.2);
+    }
+    .profile-active {
+      background-color: #2C1A12;
+      color: #FCF9F5;
+      border-color: #2C1A12;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-ambercraft-500/20">
+
+  <!-- Toast Notification (Pengganti alert) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] px-4 py-3 rounded-2xl bg-espresso-900 text-cream-50 text-sm font-medium shadow-xl border border-espresso-700 transition-all duration-300"></div>
+
+  <!-- App Container -->
+  <div class="max-w-lg mx-auto min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="safe-top px-4 pb-3 bg-espresso-900 text-cream-50 rounded-b-3xl shadow-lg">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-ambercraft-500 text-white text-base">☕</span>
+            Dial-In Espresso
+          </h1>
+          <p class="text-[11px] text-cream-200/80 mt-0.5">
+            Guerrero TBK 01 (2024) · 51mm · 9 bar · 92°C · Fellow Opus
+          </p>
+        </div>
+        <button id="btnInfoPwa" type="button" class="shrink-0 px-3 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-700 text-[11px] font-semibold text-cream-100 border border-espresso-700 active:scale-95 transition">
+          + iPhone
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="mt-4 grid grid-cols-2 gap-2 p-1 rounded-2xl bg-espresso-950/60">
+        <button id="tabCalc" type="button" class="tab-active py-2.5 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <span>🎛️</span> Kalkulator & Evaluasi
+        </button>
+        <button id="tabHistory" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold text-cream-200 hover:text-white transition flex items-center justify-center gap-1.5">
+          <span>📖</span> Riwayat (<span id="historyCount">0</span>)
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 py-4 space-y-4 safe-bottom">
+
+      <!-- ==================== TAB 1: KALKULATOR ==================== -->
+      <section id="viewCalc" class="space-y-4">
+
+        <!-- 1. Profil Minuman & Peralatan -->
+        <div class="bg-cream-50 rounded-3xl p-4 shadow-sm border border-cream-200 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-espresso-700">1. Profil & Setup</h2>
+            <span class="text-[11px] font-medium text-ambercraft-600 bg-ambercraft-500/10 px-2.5 py-1 rounded-full">Support koma & titik</span>
+          </div>
+
+          <!-- Pilihan Profil Minuman -->
+          <div>
+            <label class="block text-xs font-bold text-espresso-800 mb-2">Pilih Profil Minuman</label>
+            <div class="grid grid-cols-2 gap-2" id="profileButtons">
+              <button type="button" data-profile="ristretto" class="profile-btn p-3 rounded-2xl border border-cream-300 bg-white text-left transition active:scale-[0.98]">
+                <div class="text-xs font-extrabold">Double Ristretto / Magic</div>
+                <div class="text-[11px] opacity-75 mt-0.5">1:1.4 · 18–24 dtk</div>
+              </button>
+              <button type="button" data-profile="espresso" class="profile-btn profile-active p-3 rounded-2xl border border-cream-300 bg-white text-left transition active:scale-[0.98]">
+                <div class="text-xs font-extrabold">Espresso</div>
+                <div class="text-[11px] opacity-75 mt-0.5">1:2.0 · 25–32 dtk</div>
+              </button>
+              <button type="button" data-profile="lungo" class="profile-btn p-3 rounded-2xl border border-cream-300 bg-white text-left transition active:scale-[0.98]">
+                <div class="text-xs font-extrabold">Lungo</div>
+                <div class="text-[11px] opacity-75 mt-0.5">1:2.5 · 25–35 dtk</div>
+              </button>
+              <button type="button" data-profile="custom" class="profile-btn p-3 rounded-2xl border border-cream-300 bg-white text-left transition active:scale-[0.98]">
+                <div class="text-xs font-extrabold">Custom Rasio</div>
+                <div class="text-[11px] opacity-75 mt-0.5">Atur rasio sendiri</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Nama Biji Kopi -->
+          <div>
+            <label for="beanName" class="block text-xs font-bold text-espresso-800 mb-1.5">Biji Kopi / Roast</label>
+            <input id="beanName" type="text" placeholder="Contoh: Wanoja Fruit Parade" value="Wanoja Fruit Parade" class="w-full px-3.5 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-medium text-espresso-900" />
+          </div>
+
+          <!-- Basket & Puck Screen -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="basketType" class="block text-xs font-bold text-espresso-800 mb-1.5">Basket (51mm)</label>
+              <select id="basketType" class="w-full px-3 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-semibold text-espresso-900">
+                <option value="Step-down" selected>Step-down</option>
+                <option value="Regular">Regular</option>
+              </select>
+            </div>
+            <div>
+              <label for="puckScreen" class="block text-xs font-bold text-espresso-800 mb-1.5">Puck Screen</label>
+              <select id="puckScreen" class="w-full px-3 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-semibold text-espresso-900">
+                <option value="Guerrero" selected>Guerrero</option>
+                <option value="MHW Bomber">MHW Bomber</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dose, Rasio, Drip Offset -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label for="doseInput" class="block text-xs font-bold text-espresso-800 mb-1.5">Dose (g)</label>
+              <input id="doseInput" type="text" inputmode="decimal" value="17" placeholder="17" class="w-full px-3 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-bold text-center text-espresso-900" />
+            </div>
+            <div>
+              <label for="ratioInput" class="block text-xs font-bold text-espresso-800 mb-1.5">Rasio (1:x)</label>
+              <input id="ratioInput" type="text" inputmode="decimal" value="2,0" placeholder="2,0" class="w-full px-3 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-bold text-center text-espresso-900" />
+            </div>
+            <div>
+              <label for="offsetInput" class="block text-xs font-bold text-espresso-800 mb-1.5">Offset (g)</label>
+              <input id="offsetInput" type="text" inputmode="decimal" value="4" placeholder="4" class="w-full px-3 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-bold text-center text-espresso-900" />
+            </div>
+          </div>
+
+          <!-- Grind Size Fellow Opus Stepper -->
+          <div class="p-3.5 rounded-2xl bg-cream-100 border border-cream-200">
+            <div class="flex items-center justify-between mb-2">
+              <label for="grindInput" class="text-xs font-bold text-espresso-800">Grind Size Fellow Opus</label>
+              <span class="text-[11px] font-semibold text-espresso-600">Step exact 1/12</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnGrindDown" type="button" class="w-12 h-12 rounded-2xl bg-white border border-cream-300 text-espresso-900 font-extrabold text-xl shadow-sm active:scale-95 transition flex items-center justify-center" title="Lebih halus (-1 step)">−</button>
+              <div class="flex-1">
+                <input id="grindInput" type="text" inputmode="decimal" value="3.75" class="w-full h-12 px-3 rounded-2xl bg-white border border-cream-300 text-center font-extrabold text-lg text-espresso-900 focus:outline-none focus:ring-2 focus:ring-ambercraft-500" />
+              </div>
+              <button id="btnGrindUp" type="button" class="w-12 h-12 rounded-2xl bg-white border border-cream-300 text-espresso-900 font-extrabold text-xl shadow-sm active:scale-95 transition flex items-center justify-center" title="Lebih kasar (+1 step)">+</button>
+            </div>
+            <p class="text-[11px] text-espresso-600 mt-2 text-center">
+              Tekan <b>−</b> lebih halus / <b>+</b> lebih kasar (otomatis ke .0, .08, .17, .25, dst)
+            </p>
+          </div>
+        </div>
+
+        <!-- 2. KARTU UTAMA: STOP YIELD OTOMATIS -->
+        <div class="bg-espresso-900 text-cream-50 rounded-3xl p-5 shadow-lg border border-espresso-700 relative overflow-hidden">
+          <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-ambercraft-500/20 blur-xl pointer-events-none"></div>
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[11px] font-bold uppercase tracking-widest text-ambercraft-500">Panduan Tarik Shot</span>
+            <span id="targetTimeBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-espresso-800 text-cream-100 border border-espresso-700">Target: 25–32 dtk</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 items-end">
+            <!-- Stop Yield (Mencolok) -->
+            <div class="bg-espresso-950/70 rounded-2xl p-3.5 border border-ambercraft-500/50">
+              <div class="text-[11px] font-bold text-ambercraft-500 uppercase">Stop Yield (Matikan)</div>
+              <div class="flex items-baseline gap-1 mt-1">
+                <span id="stopYieldDisplay" class="text-4xl font-extrabold tracking-tight text-white">30,0</span>
+                <span class="text-sm font-bold text-cream-200">g</span>
+              </div>
+              <div class="text-[10px] text-cream-200/75 mt-1">Matikan pompa di angka ini</div>
+            </div>
+
+            <!-- Target Final Yield -->
+            <div class="bg-espresso-800/70 rounded-2xl p-3.5 border border-espresso-700">
+              <div class="text-[11px] font-semibold text-cream-200 uppercase">Target Final Yield</div>
+              <div class="flex items-baseline gap-1 mt-1">
+                <span id="targetYieldDisplay" class="text-2xl font-extrabold text-cream-50">34,0</span>
+                <span class="text-xs font-bold text-cream-200">g</span>
+              </div>
+              <div class="mt-1.5">
+                <input id="targetYieldOverride" type="text" inputmode="decimal" placeholder="Ubah manual" class="w-full px-2 py-1 rounded-lg bg-espresso-950/60 border border-espresso-600 text-xs text-cream-50 placeholder:text-cream-200/40 text-center focus:outline-none focus:ring-1 focus:ring-ambercraft-500" />
+              </div>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-cream-200/80 mt-3 leading-relaxed">
+            Rumus: <b>Stop Yield</b> = Target Final Yield − Offset Drip (<span id="offsetText">4</span>g). Setelah mesin mati, tetesan sisa akan membawa yield ke target akhir.
+          </p>
+        </div>
+
+        <!-- 3. Evaluasi Rasa & Hasil Aktual -->
+        <div class="bg-cream-50 rounded-3xl p-4 shadow-sm border border-cream-200 space-y-4">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-espresso-700">2. Evaluasi Hasil Shot</h2>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="actualYieldInput" class="block text-xs font-bold text-espresso-800 mb-1.5">Actual Final Yield (g)</label>
+              <input id="actualYieldInput" type="text" inputmode="decimal" placeholder="Misal: 32,3" class="w-full px-3 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-bold text-center text-espresso-900" />
+            </div>
+            <div>
+              <label for="actualTimeInput" class="block text-xs font-bold text-espresso-800 mb-1.5">Waktu Ekstraksi (dtk)</label>
+              <input id="actualTimeInput" type="text" inputmode="decimal" placeholder="Misal: 27" class="w-full px-3 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-bold text-center text-espresso-900" />
+            </div>
+          </div>
+
+          <div>
+            <label for="tasteSelect" class="block text-xs font-bold text-espresso-800 mb-1.5">Profil Rasa yang Dirasakan</label>
+            <select id="tasteSelect" class="w-full px-3.5 py-3.5 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 font-semibold text-espresso-900">
+              <option value="asam">Asam / Tajam (Under-extracted)</option>
+              <option value="seimbang">Seimbang & Manis (Pas!)</option>
+              <option value="pahit">Pahit / Berat (Over-extracted)</option>
+              <option value="kering">Kering / Astringent (Aftertaste)</option>
+              <option value="pahit_susu">Seimbang tapi pahit saat campur susu</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="notesInput" class="block text-xs font-bold text-espresso-800 mb-1.5">Catatan Bebas</label>
+            <textarea id="notesInput" rows="3" placeholder="Contoh: Saat dicampur susu ada rasa pahit di belakang, cocok dimakan dengan donat..." class="w-full px-3.5 py-3 rounded-2xl bg-white border border-cream-300 focus:outline-none focus:ring-2 focus:ring-ambercraft-500 text-sm text-espresso-900"></textarea>
+          </div>
+
+          <button id="btnEvaluateSave" type="button" class="w-full py-4 rounded-2xl bg-ambercraft-500 hover:bg-ambercraft-600 text-white font-extrabold text-sm shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <span>✨</span> Hitung Rekomendasi & Simpan Shot
+          </button>
+        </div>
+
+        <!-- 4. Kartu Rekomendasi Dial-In Berikutnya (Muncul setelah hitung) -->
+        <div id="recommendationCard" class="hidden bg-white rounded-3xl p-4 shadow-md border-2 border-ambercraft-500 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-ambercraft-600">Rekomendasi Shot Berikutnya</span>
+              <h3 id="recTitle" class="text-base font-extrabold text-espresso-900 mt-0.5">-</h3>
+            </div>
+            <button id="btnApplyRec" type="button" class="shrink-0 px-3 py-2 rounded-xl bg-espresso-900 text-cream-50 text-xs font-bold active:scale-95 transition">
+              Terapkan
+            </button>
+          </div>
+
+          <p id="recReason" class="text-xs text-espresso-700 leading-relaxed"></p>
+
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div class="p-2.5 rounded-2xl bg-cream-100 text-center">
+              <div class="text-[10px] font-bold text-espresso-600 uppercase">Grind Baru</div>
+              <div id="recGrind" class="text-base font-extrabold text-espresso-900 mt-0.5">-</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-cream-100 text-center">
+              <div class="text-[10px] font-bold text-espresso-600 uppercase">Target Yield</div>
+              <div id="recTargetYield" class="text-base font-extrabold text-espresso-900 mt-0.5">-</div>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-ambercraft-500/15 text-center border border-ambercraft-500/30">
+              <div class="text-[10px] font-bold text-ambercraft-600 uppercase">Stop Yield</div>
+              <div id="recStopYield" class="text-base font-extrabold text-ambercraft-600 mt-0.5">-</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 2: RIWAYAT ==================== -->
+      <section id="viewHistory" class="hidden space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-espresso-700">Riwayat & Catatan Shot</h2>
+          <button id="btnClearHistory" type="button" class="text-xs font-semibold text-red-700 hover:underline px-2 py-1">
+            Hapus Semua
+          </button>
+        </div>
+        <div id="historyList" class="space-y-3"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modal Info Add to Home Screen iPhone -->
+  <div id="pwaModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-cream-50 rounded-3xl p-5 shadow-2xl border border-cream-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-espresso-900">Jadikan Aplikasi di iPhone</h3>
+        <button id="btnClosePwa" type="button" class="w-8 h-8 rounded-full bg-cream-200 text-espresso-900 font-bold">✕</button>
+      </div>
+      <ol class="text-xs text-espresso-800 space-y-2 list-decimal list-inside leading-relaxed">
+        <li>Buka halaman ini menggunakan browser <b>Safari</b> di iPhone.</li>
+        <li>Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas) di bagian bawah.</li>
+        <li>Gulir ke bawah dan pilih <b>Add to Home Screen / Tambah ke Layar Utama</b>.</li>
+        <li>Ketuk <b>Add / Tambah</b>. Ikon Dial-In akan muncul seperti aplikasi native!</li>
+      </ol>
+      <button id="btnClosePwa2" type="button" class="w-full py-3 rounded-2xl bg-espresso-900 text-cream-50 font-bold text-sm mt-2">
+        Mengerti
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. KONSTANTA & STEPPER FELLOW OPUS (EXACT 1/12 dari 0 sampai 12)
+      // ============================================================
+      const OPUS_FRACTIONS = [0, 0.08, 0.17, 0.25, 0.33, 0.42, 0.5, 0.58, 0.67, 0.75, 0.83, 0.92];
+      const OPUS_STEPS = [];
+      for (let i = 0; i < 12; i++) {
+        for (const frac of OPUS_FRACTIONS) {
+          OPUS_STEPS.push(Number((i + frac).toFixed(2)));
+        }
+      }
+      OPUS_STEPS.push(12);
+
+      const PROFILES = {
+        ristretto: { name: 'Double Ristretto / Magic', ratio: 1.4, minTime: 18, maxTime: 24 },
+        espresso:  { name: 'Espresso', ratio: 2.0, minTime: 25, maxTime: 32 },
+        lungo:     { name: 'Lungo', ratio: 2.5, minTime: 25, maxTime: 35 },
+        custom:    { name: 'Custom', ratio: null, minTime: 20, maxTime: 35 }
+      };
+
+      const STORAGE_KEY = 'espresso_dialin_history_v1';
+
+      const SAMPLE_SHOT = {
+        id: 'sample-wanoja-1',
+        createdAt: new Date().toISOString(),
+        beanName: 'Wanoja Fruit Parade',
+        profileKey: 'espresso',
+        profileName: 'Espresso',
+        basket: 'Step-down',
+        puckScreen: 'Guerrero',
+        dose: 17,
+        ratio: 1.9,
+        offset: 4,
+        grind: 3.75,
+        targetYield: 32.3,
+        stopYield: 28.3,
+        actualYield: 32.3,
+        actualTime: 27,
+        tasteKey: 'kering',
+        tasteLabel: 'Seimbang tapi kering / pahit di susu',
+        notes: 'Espressonya seimbang tapi ada kering setelahnya. Saat campur susu ada rasa pahit dibelakang.',
+        recommendation: 'Coba lebih kasar 1 step ke 3.83 atau buat Double Ristretto (1:1.4, target ±23,8g, stop di 19,8g) agar susu lebih manis.'
+      };
+
+      // State
+      let currentProfile = 'espresso';
+      let lastRecommendation = null;
+
+      // DOM Elements
+      const el = (id) => document.getElementById(id);
+
+      // ============================================================
+      // 2. HELPER PARSING DESIMAL RAMAH IPHONE (Koma -> Titik)
+      // ============================================================
+      function parseDecimal(val, fallback = 0) {
+        if (val === null || val === undefined) return fallback;
+        const cleaned = String(val).trim().replace(/,/g, '.').replace(/[^0-9.-]/g, '');
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) ? num : fallback;
+      }
+
+      function fmt(num, digits = 1) {
+        if (!Number.isFinite(num)) return '-';
+        return num.toFixed(digits).replace('.', ',');
+      }
+
+      function findNearestOpusIndex(value) {
+        let bestIdx = 0;
+        let minDiff = Math.abs(OPUS_STEPS[0] - value);
+        for (let i = 1; i < OPUS_STEPS.length; i++) {
+          const diff = Math.abs(OPUS_STEPS[i] - value);
+          if (diff < minDiff) {
+            minDiff = diff;
+            bestIdx = i;
+          }
+        }
+        return bestIdx;
+      }
+
+      function shiftOpusStep(currentVal, delta) {
+        const idx = findNearestOpusIndex(currentVal);
+        const nextIdx = Math.max(0, Math.min(OPUS_STEPS.length - 1, idx + delta));
+        return OPUS_STEPS[nextIdx];
+      }
+
+      function showToast(msg) {
+        const toast = el('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2800);
+      }
+
+      // ============================================================
+      // 3. KALKULASI PROFIL & STOP YIELD OTOMATIS
+      // ============================================================
+      function updateCalculator() {
+        const dose = parseDecimal(el('doseInput').value, 17);
+        const offset = Math.max(0, parseDecimal(el('offsetInput').value, 4));
+        const ratio = Math.max(0.5, parseDecimal(el('ratioInput').value, 2.0));
+        const manualYieldRaw = el('targetYieldOverride').value.trim();
+
+        const targetYield = manualYieldRaw
+          ? Math.max(1, parseDecimal(manualYieldRaw, dose * ratio))
+          : dose * ratio;
+
+        const stopYield = Math.max(0, targetYield - offset);
+
+        el('targetYieldDisplay').textContent = fmt(targetYield, 1);
+        el('stopYieldDisplay').textContent = fmt(stopYield, 1);
+        el('offsetText').textContent = fmt(offset, offset % 1 === 0 ? 0 : 1);
+
+        const prof = PROFILES[currentProfile] || PROFILES.custom;
+        el('targetTimeBadge').textContent = `Target: ${prof.minTime}–${prof.maxTime} dtk`;
+
+        return { dose, offset, ratio, targetYield, stopYield, prof };
+      }
+
+      function setProfile(key) {
+        currentProfile = key;
+        document.querySelectorAll('.profile-btn').forEach((btn) => {
+          btn.classList.toggle('profile-active', btn.dataset.profile === key);
+        });
+        if (PROFILES[key] && PROFILES[key].ratio !== null) {
+          el('ratioInput').value = fmt(PROFILES[key].ratio, 1);
+          el('targetYieldOverride').value = '';
+        }
+        updateCalculator();
+      }
+
+      // ============================================================
+      // 4. MESIN REKOMENDASI DIAL-IN BERIKUTNYA
+      // ============================================================
+      function buildRecommendation({ dose, offset, targetYield, prof, grind, actualYield, actualTime, tasteKey }) {
+        const currentIdx = findNearestOpusIndex(grind);
+        const exactGrind = OPUS_STEPS[currentIdx];
+        let nextGrind = exactGrind;
+        let nextTargetYield = targetYield;
+        let title = '';
+        let reason = '';
+
+        const isFast = actualTime > 0 && actualTime < prof.minTime;
+        const isSlow = actualTime > 0 && actualTime > prof.maxTime;
+
+        switch (tasteKey) {
+          case 'asam':
+            nextGrind = shiftOpusStep(exactGrind, -1);
+            if (isFast) {
+              nextGrind = shiftOpusStep(exactGrind, -2);
+              title = 'Giling Lebih Halus (2 Step)';
+              reason = `Shot terasa asam dan waktu terlalu cepat (${fmt(actualTime, 0)} dtk < ${prof.minTime} dtk). Haluskan ke ${nextGrind} agar ekstraksi lebih lama dan manis.`;
+            } else {
+              nextTargetYield = Math.min(dose * 2.8, targetYield + 2);
+              title = 'Haluskan 1 Step / Tambah Yield';
+              reason = `Shot terasa under-extracted (asam). Coba haluskan ke ${nextGrind} atau naikkan Target Final Yield sedikit ke ${fmt(nextTargetYield, 1)}g.`;
+            }
+            break;
+
+          case 'pahit':
+            nextGrind = shiftOpusStep(exactGrind, 1);
+            if (isSlow) {
+              nextGrind = shiftOpusStep(exactGrind, 2);
+              title = 'Kasarkan 2 Step';
+              reason = `Shot pahit dan waktu terlalu lambat (${fmt(actualTime, 0)} dtk > ${prof.maxTime} dtk). Kasarkan ke ${nextGrind} agar tidak over-extracted.`;
+            } else {
+              nextTargetYield = Math.max(dose * 1.2, targetYield - 2);
+              title = 'Kasarkan 1 Step & Turunkan Yield';
+              reason = `Rasa pahit menandakan over-extraction. Kasarkan ke ${nextGrind} atau kurangi Target Final Yield ke ${fmt(nextTargetYield, 1)}g.`;
+            }
+            break;
+
+          case 'kering':
+            nextGrind = shiftOpusStep(exactGrind, 1);
+            nextTargetYield = Math.max(dose * 1.2, targetYield - 2);
+            title = 'Kasarkan 1 Step (Hilangkan Astringent)';
+            reason = `Aftertaste kering (astringent) sering muncul karena channeling halus atau yield terlalu panjang. Kasarkan grind Fellow Opus dari ${exactGrind} ke ${nextGrind} dan hentikan yield sedikit lebih awal.`;
+            break;
+
+          case 'pahit_susu':
+            nextGrind = shiftOpusStep(exactGrind, 1);
+            nextTargetYield = dose * 1.4; // Ala Double Ristretto / Magic
+            title = 'Ubah ke Double Ristretto / Magic';
+            reason = `Agar pahit di belakang hilang saat dicampur susu, potong yield menjadi ala Double Ristretto (1:1.4 ≈ ${fmt(nextTargetYield, 1)}g, Stop di ${fmt(Math.max(0, nextTargetYield - offset), 1)}g) dan kasarkan sedikit ke ${nextGrind} bila perlu.`;
+            break;
+
+          case 'seimbang':
+          default:
+            title = 'Resep Sudah Mantap! Pertahankan';
+            reason = `Hasil shot sudah seimbang${actualTime ? ` di ${fmt(actualTime, 0)} detik` : ''}. Simpan parameter ini sebagai acuan dasar untuk biji kopi ini.`;
+            break;
+        }
+
+        const nextStopYield = Math.max(0, nextTargetYield - offset);
+        return {
+          title,
+          reason,
+          grind: nextGrind,
+          targetYield: Number(nextTargetYield.toFixed(1)),
+          stopYield: Number(nextStopYield.toFixed(1))
+        };
+      }
+
+      // ============================================================
+      // 5. LOCALSTORAGE RIWAYAT
+      // ============================================================
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([SAMPLE_SHOT]));
+            return [SAMPLE_SHOT];
+          }
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) && parsed.length ? parsed : [SAMPLE_SHOT];
+        } catch (err) {
+          console.error('Gagal membaca riwayat:', err);
+          return [SAMPLE_SHOT];
+        }
+      }
+
+      function saveHistory(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.error('Gagal menyimpan riwayat:', err);
+        }
+      }
+
+      function renderHistory() {
+        const list = loadHistory();
+        el('historyCount').textContent = list.length;
+        const container = el('historyList');
+        container.innerHTML = '';
+
+        if (!list.length) {
+          container.innerHTML = '<div class="text-center text-xs text-espresso-600 py-8 bg-cream-50 rounded-3xl border border-cream-200">Belum ada riwayat shot.</div>';
+          return;
+        }
+
+        list.forEach((item) => {
+          const dateStr = item.createdAt
+            ? new Date(item.createdAt).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+            : '';
+
+          const card = document.createElement('article');
+          card.className = 'bg-cream-50 rounded-3xl p-4 shadow-sm border border-cream-200 space-y-2.5';
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-espresso-900">${escapeHtml(item.beanName || 'Tanpa Nama')}</h3>
+                <p class="text-[11px] font-semibold text-ambercraft-600">${escapeHtml(item.profileName || '')} · ${escapeHtml(item.basket || '')} · ${escapeHtml(item.puckScreen || '')}</p>
+              </div>
+              <span class="text-[10px] font-medium text-espresso-600 shrink-0">${escapeHtml(dateStr)}</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5 text-center">
+              <div class="bg-white rounded-xl p-2 border border-cream-200">
+                <div class="text-[9px] font-bold text-espresso-600 uppercase">Dose</div>
+                <div class="text-xs font-extrabold text-espresso-900">${fmt(Number(item.dose), 1)}g</div>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-cream-200">
+                <div class="text-[9px] font-bold text-espresso-600 uppercase">Grind</div>
+                <div class="text-xs font-extrabold text-espresso-900">${item.grind}</div>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-cream-200">
+                <div class="text-[9px] font-bold text-espresso-600 uppercase">Yield</div>
+                <div class="text-xs font-extrabold text-espresso-900">${fmt(Number(item.actualYield || item.targetYield), 1)}g</div>
+              </div>
+              <div class="bg-white rounded-xl p-2 border border-cream-200">
+                <div class="text-[9px] font-bold text-espresso-600 uppercase">Waktu</div>
+                <div class="text-xs font-extrabold text-espresso-900">${item.actualTime ? fmt(Number(item.actualTime), 0) + 'd' : '-'}</div>
+              </div>
+            </div>
+
+            <div class="text-[11px] font-bold text-espresso-800 bg-cream-200/60 px-3 py-1.5 rounded-xl inline-block">
+              Rasa: ${escapeHtml(item.tasteLabel || '-')}
+            </div>
+
+            ${item.notes ? `<p class="text-xs text-espresso-800 bg-white p-3 rounded-2xl border border-cream-200 leading-relaxed">“${escapeHtml(item.notes)}”</p>` : ''}
+            ${item.recommendation ? `<p class="text-[11px] text-ambercraft-600 font-semibold leading-relaxed">💡 ${escapeHtml(item.recommendation)}</p>` : ''}
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // ============================================================
+      // 6. EVENT LISTENERS
+      // ============================================================
+      function init() {
+        // Tab Switching
+        el('tabCalc').addEventListener('click', () => {
+          el('viewCalc').classList.remove('hidden');
+          el('viewHistory').classList.add('hidden');
+          el('tabCalc').classList.add('tab-active');
+          el('tabHistory').classList.remove('tab-active');
+        });
+
+        el('tabHistory').addEventListener('click', () => {
+          el('viewHistory').classList.remove('hidden');
+          el('viewCalc').classList.add('hidden');
+          el('tabHistory').classList.add('tab-active');
+          el('tabCalc').classList.remove('tab-active');
+          renderHistory();
+        });
+
+        // Profil buttons
+        document.querySelectorAll('.profile-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setProfile(btn.dataset.profile));
+        });
+
+        // Input live calc
+        ['doseInput', 'ratioInput', 'offsetInput', 'targetYieldOverride'].forEach((id) => {
+          el(id).addEventListener('input', updateCalculator);
+        });
+
+        // Fellow Opus Grind Stepper
+        el('btnGrindDown').addEventListener('click', () => {
+          const cur = parseDecimal(el('grindInput').value, 3.75);
+          el('grindInput').value = shiftOpusStep(cur, -1);
+        });
+
+        el('btnGrindUp').addEventListener('click', () => {
+          const cur = parseDecimal(el('grindInput').value, 3.75);
+          el('grindInput').value = shiftOpusStep(cur, 1);
+        });
+
+        // Evaluasi & Simpan Shot
+        el('btnEvaluateSave').addEventListener('click', () => {
+          const calc = updateCalculator();
+          const grind = parseDecimal(el('grindInput').value, 3.75);
+          const actualYield = parseDecimal(el('actualYieldInput').value, calc.targetYield);
+          const actualTime = parseDecimal(el('actualTimeInput').value, 0);
+          const tasteSelect = el('tasteSelect');
+          const tasteKey = tasteSelect.value;
+          const tasteLabel = tasteSelect.options[tasteSelect.selectedIndex].text;
+          const notes = el('notesInput').value.trim();
+
+          const rec = buildRecommendation({
+            dose: calc.dose,
+            offset: calc.offset,
+            targetYield: calc.targetYield,
+            prof: calc.prof,
+            grind,
+            actualYield,
+            actualTime,
+            tasteKey
+          });
+          lastRecommendation = rec;
+
+          // Tampilkan kartu rekomendasi
+          el('recTitle').textContent = rec.title;
+          el('recReason').textContent = rec.reason;
+          el('recGrind').textContent = rec.grind;
+          el('recTargetYield').textContent = fmt(rec.targetYield, 1) + 'g';
+          el('recStopYield').textContent = fmt(rec.stopYield, 1) + 'g';
+          el('recommendationCard').classList.remove('hidden');
+          el('recommendationCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+          // Simpan ke localStorage
+          const newShot = {
+            id: 'shot-' + Date.now(),
+            createdAt: new Date().toISOString(),
+            beanName: el('beanName').value.trim() || 'Espresso Shot',
+            profileKey: currentProfile,
+            profileName: calc.prof.name,
+            basket: el('basketType').value,
+            puckScreen: el('puckScreen').value,
+            dose: calc.dose,
+            ratio: calc.ratio,
+            offset: calc.offset,
+            grind: OPUS_STEPS[findNearestOpusIndex(grind)],
+            targetYield: Number(calc.targetYield.toFixed(1)),
+            stopYield: Number(calc.stopYield.toFixed(1)),
+            actualYield: Number(actualYield.toFixed(1)),
+            actualTime: actualTime > 0 ? actualTime : null,
+            tasteKey,
+            tasteLabel,
+            notes,
+            recommendation: `${rec.title} — Grind: ${rec.grind}, Target: ${fmt(rec.targetYield, 1)}g, Stop: ${fmt(rec.stopYield, 1)}g`
+          };
+
+          const history = loadHistory();
+          history.unshift(newShot);
+          saveHistory(history);
+          renderHistory();
+          showToast('Rekomendasi dihitung & shot tersimpan ke Riwayat!');
+        });
+
+        // Terapkan Rekomendasi ke Kalkulator
+        el('btnApplyRec').addEventListener('click', () => {
+          if (!lastRecommendation) return;
+          el('grindInput').value = lastRecommendation.grind;
+          el('targetYieldOverride').value = fmt(lastRecommendation.targetYield, 1);
+          updateCalculator();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('Parameter rekomendasi diterapkan ke kalkulator!');
+        });
+
+        // Hapus Riwayat (tanpa confirm())
+        let clearConfirm = false;
+        el('btnClearHistory').addEventListener('click', () => {
+          if (!clearConfirm) {
+            clearConfirm = true;
+            el('btnClearHistory').textContent = 'Ketuk lagi utk hapus';
+            setTimeout(() => {
+              clearConfirm = false;
+              el('btnClearHistory').textContent = 'Hapus Semua';
+            }, 3000);
+            return;
+          }
+          clearConfirm = false;
+          el('btnClearHistory').textContent = 'Hapus Semua';
+          localStorage.removeItem(STORAGE_KEY);
+          renderHistory();
+          showToast('Riwayat direset ke data awal.');
+        });
+
+        // Modal PWA iPhone
+        const togglePwa = (show) => el('pwaModal').classList.toggle('hidden', !show);
+        el('btnInfoPwa').addEventListener('click', () => togglePwa(true));
+        el('btnClosePwa').addEventListener('click', () => togglePwa(false));
+        el('btnClosePwa2').addEventListener('click', () => togglePwa(false));
+
+        // Initial render
+        updateCalculator();
+        renderHistory();
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
